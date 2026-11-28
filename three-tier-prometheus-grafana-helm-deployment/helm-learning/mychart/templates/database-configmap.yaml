@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-config
+data:
+  POSTGRES_DB: {{ .Values.database.configMap.POSTGRES_DB}}
+  DB_HOST: {{ .Values.database.configMap.DB_HOST }}
+  DB_PORT: {{ .Values.database.configMap.DB_PORT | quote }}

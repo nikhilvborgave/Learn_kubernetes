@@ -1,0 +1,81 @@
+frontend:
+  replicaCount: 2
+  image: 
+    repository: nikhilborgave/3_tier_application_project_frontend
+    tag: "v3"
+    pullPolicy: IfNotPresent
+
+  containerPort: 80
+  service:
+    type: LoadBalancer
+    port: 80
+    targetPort: 80
+
+backend:
+  replicaCount: 2
+  image:
+    repository: nikhilborgave/3_tier_application_project_backend
+    tag: "v2"
+    pullPolicy: IfNotPresent
+    
+  containerPort: 3000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+  livenessProbe:
+    httpGet:
+      path: /health
+      port: 3000
+    initialDelaySeconds: 60
+    periodSeconds: 30
+    timeoutSeconds: 2
+    failureThreshold: 3
+  service:
+    type: ClusterIP
+    port: 3000
+    targetPort: 3000
+
+database:
+  replicaCount: 1
+  image: 
+    repository: postgres
+    tag: "14-alpine"
+    pullPolicy: IfNotPresent
+  volumeMounts: 
+    postgresData:
+      mountPath: /var/lib/postgresql/data
+  containerPort: 5432
+  initScript:
+    enabled: true
+    configMapName: db-init
+    fileName: init.sql
+    mountPath: /docker-entrypoint-initdb.d
+  service:
+    port: 5432
+    targetPort: 5432
+  persistence:
+    enabled: true
+    storageClassName: standard
+    accessMode: ReadWriteOnce
+    size: 1Gi
+  env:
+    configMapName: db-config
+    secretName: db-secret
+
+  pvc:
+    storage: 500Mi
+    volumeMode: Filesystem
+    storageClassName: standard
+    accessModes:
+      - ReadWriteOnce
+
+  configMap:
+    POSTGRES_DB: k8sdemo
+    DB_HOST: postgres
+    DB_PORT: "5432"
+
+  secret:
+    type: Opaque
+    POSTGRES_USER: demo
+    POSTGRES_PASSWORD: demo123

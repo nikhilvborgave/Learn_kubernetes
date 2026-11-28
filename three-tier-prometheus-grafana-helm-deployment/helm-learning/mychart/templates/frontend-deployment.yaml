@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  replicas: {{.Values.frontend.replicaCount}}
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+      - name: frontend-container
+        image: {{.Values.frontend.image.repository}}:{{.Values.frontend.image.tag}}
+        imagePullPolicy: {{ .Values.frontend.image.pullPolicy }}        
+        ports:
+        - containerPort: {{.Values.frontend.containerPort}}
+      - name: nginx-exporter
+        image: nginx/nginx-prometheus-exporter:1.5.3
+        args:
+          - --nginx.scrape-uri=http://127.0.0.1:80/nginx_status
+        ports:
+          - name: metrics
+            containerPort: 9113
+            protocol: TCP

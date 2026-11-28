@@ -1,0 +1,15 @@
+scrapeConfigs:
+  backend:
+    enabled: true
+    metrics_path: /metrics
+    scrape_interval: 15s
+    static_configs:
+      - targets:
+          - backend.default.svc.cluster.local:3000
+  frontend:
+    enabled: true
+    metrics_path: /metrics
+    scrape_interval: 15s
+    static_configs:
+      - targets:
+          - frontend-exporter.default.svc.cluster.local:9113
