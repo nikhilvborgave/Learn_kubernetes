@@ -1,0 +1,3 @@
+# Local database credentials
+deployment/kubernetes-deployment/database.env
+deployment/kubernetes-deployment/database-secrets.env
