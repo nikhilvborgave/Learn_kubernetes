@@ -47,6 +47,8 @@ pipeline {
         stage('Helm Deploy') {
             steps {
                 dir('three-tier-jenkins-pipeline') {
+                    bat 'kubectl cluster-info'
+                    bat 'kubectl get nodes'
                     bat 'helm upgrade --install release-1.0.1 helm-learning/mychart --set backend.image.tag=v2 --set frontend.image.tag=v3'
                 }
             }
