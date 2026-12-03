@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>Kubernetes 3-Tier Demo</title>
+
+    <style>
+
+        body{
+            font-family:Arial;
+            background:#f4f4f4;
+            margin:40px;
+        }
+
+        h1{
+            text-align:center;
+        }
+
+        h2{
+            margin-top:40px;
+        }
+
+        .card{
+
+            background:white;
+            padding:20px;
+            margin-bottom:25px;
+            border-radius:8px;
+            box-shadow:0 0 8px #ccc;
+
+        }
+
+        table{
+
+            width:100%;
+            border-collapse:collapse;
+
+        }
+
+        th,td{
+
+            border:1px solid #ddd;
+            padding:10px;
+            text-align:left;
+
+        }
+
+        th{
+
+            background:#efefef;
+
+        }
+
+        input,select{
+
+            padding:8px;
+            margin:5px;
+            width:180px;
+
+        }
+
+        button{
+
+            padding:8px 15px;
+            cursor:pointer;
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<h1>Kubernetes 3-Tier Demo</h1>
+
+<div class="card">
+
+<h2>Runtime Information</h2>
+
+<button onclick="loadRuntime()">Refresh Runtime</button>
+
+<table>
+
+<tr><td>Hostname</td><td id="hostname"></td></tr>
+<tr><td>Server IP</td><td id="serverip"></td></tr>
+<tr><td>Client IP</td><td id="clientip"></td></tr>
+<tr><td>Environment</td><td id="environment"></td></tr>
+<tr><td>Version</td><td id="version"></td></tr>
+<tr><td>Go Version</td><td id="goversion"></td></tr>
+<tr><td>OS</td><td id="os"></td></tr>
+<tr><td>Architecture</td><td id="arch"></td></tr>
+<tr><td>Uptime</td><td id="uptime"></td></tr>
+<tr><td>Time</td><td id="time"></td></tr>
+<tr><td>Request Count</td><td id="count"></td></tr>
+
+</table>
+
+</div>
+
+
+<div class="card">
+
+<h2>Server Inventory</h2>
+
+<button onclick="loadServers()">Refresh Servers</button>
+
+<table>
+
+<thead>
+
+<tr>
+
+<th>ID</th>
+<th>Hostname</th>
+<th>Environment</th>
+<th>Owner</th>
+<th>Status</th>
+<th>Created</th>
+<th>Action</th>
+
+</tr>
+
+</thead>
+
+<tbody id="serverTable">
+
+</tbody>
+
+</table>
+
+</div>
+
+
+<div class="card">
+
+<h2>Add Server</h2>
+
+<input id="hostnameInput" placeholder="Hostname">
+
+<select id="environmentInput">
+
+<option>Production</option>
+<option>Development</option>
+<option>QA</option>
+
+</select>
+
+<input id="ownerInput" placeholder="Owner">
+
+<select id="statusInput">
+
+<option>Running</option>
+<option>Stopped</option>
+
+</select>
+
+<br><br>
+
+<button onclick="addServer()">Add Server</button>
+
+</div>
+
+
+<script src="app.js"></script>
+
+</body>
+
+</html>

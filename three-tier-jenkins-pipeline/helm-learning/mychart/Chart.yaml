@@ -1,0 +1,7 @@
+apiVersion: v2
+name: three-tier-app-helm-chart
+#helm chart version
+version: 1.0.1
+#app version
+appVersion: "2.0"
+type: application

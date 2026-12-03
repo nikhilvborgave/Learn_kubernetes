@@ -1,0 +1,58 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+                }
+        }
+
+        stage('Build') {
+            steps {
+                bat 'docker build -t nikhilborgave/3_tier_application_project_backend:v2 -f deployment/docker/backend/Dockerfile application/backend'
+                bat 'docker build -t nikhilborgave/3_tier_application_project_frontend:v3 -f deployment/docker/frontend/Dockerfile application/frontend'
+            }
+        }
+        stage('Docker image verification') {
+            steps {
+                bat 'docker image inspect nikhilborgave/3_tier_application_project_backend:v2'
+                bat 'docker image inspect nikhilborgave/3_tier_application_project_frontend:v3'
+            }
+        }
+        stage('Docker image push') {
+            steps {
+                withCredentials([usernamePassword(
+            credentialsId: 'dockerhub-credentials',
+            usernameVariable: 'DOCKERHUB_USERNAME',
+            passwordVariable: 'DOCKERHUB_TOKEN'
+            )]) {
+            bat 'echo %DOCKERHUB_TOKEN%| docker login --username %DOCKERHUB_USERNAME% --password-stdin'
+            bat 'docker push nikhilborgave/3_tier_application_project_backend:v2'
+            bat 'docker push nikhilborgave/3_tier_application_project_frontend:v3'
+            bat 'docker logout'
+            }    
+            }
+        }
+        stage('Helm Lint') {
+            steps {
+                bat 'helm lint helm-learning/mychart'
+                //we'll update the image tags in values.yaml file directly with command -set while deploying
+            }
+        }
+        stage('Helm Deploy') {
+            steps {
+                bat 'helm upgrade --install <release-name> helm-learning/mychart --set backend.image.tag=v2 --set frontend.image.tag=v3'
+            }
+        }
+        stage('Rollout verification') {
+            steps {
+                bat 'kubectl get deployments'
+                bat 'kubectl rollout status deployment/frontend --timeout=180s'
+                bat 'kubectl rollout status deployment/backend --timeout=180s'
+                bat 'kubectl rollout status deployment/database --timeout=180s'
+            }
+        }
+
+    }
+}
