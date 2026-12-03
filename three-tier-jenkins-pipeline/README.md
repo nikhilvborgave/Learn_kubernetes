@@ -1,348 +1,179 @@
-# Three-Tier Application Deployment Using Helm, Prometheus and Grafana
+## Jenkins CI/CD Pipeline
 
-## 1. Project Overview
+This project uses Jenkins to automate the build, validation, publishing, and deployment of a three-tier application.
 
-This project demonstrates the deployment of a containerized three-tier application on Kubernetes using Helm.
-
-The application consists of three components:
-
-- **Frontend:** Nginx serving the web application.
-- **Backend:** Go-based REST API.
-- **Database:** PostgreSQL for persistent data storage.
-
-Instead of managing individual Kubernetes manifests manually, a custom Helm chart is used to package and deploy the application components.
-
-Prometheus is configured to collect application metrics, while Grafana is configured to visualize the collected metrics through dashboards.
-
-The project focuses on Helm chart development, Kubernetes application deployment, configuration management, persistent storage, application health checks, and monitoring.
-
-## 2. Architecture
+### CI/CD Architecture
 
 ```text
-                    User / Browser
-                          |
-                          v
-                Frontend LoadBalancer
-                          |
-                          v
-                    Frontend Pods
-                       (Nginx)
-                          |
-                          v
-                    Backend Service
-                          |
-                          v
-                     Backend Pods
-                       (Go API)
-                          |
-                          v
-                    Database Service
-                          |
-                          v
-                   PostgreSQL Pod
-                          |
-                          v
-                   Persistent Storage
-
-
-              Monitoring Architecture
-
-                Backend /metrics
-                       |
-                       |
-              Frontend Exporter /metrics
-                       |
-                       v
-                    Prometheus
-                       |
-                       v
-                     Grafana
-                       |
-                       v
-                 Monitoring Dashboards
+                  GitHub
+                     |
+                     v
+                  Jenkins
+                     |
+              Checkout Source
+                     |
+                     v
+             Build Docker Images
+               /           \
+              v             v
+          Backend        Frontend
+              \             /
+               \           /
+                     |
+                     v
+             Docker Image Verification
+                     |
+                     v
+              Push to Docker Hub
+                     |
+                     v
+                 Helm Lint
+                     |
+                     v
+                Helm Deploy
+                     |
+                     v
+              Minikube Cluster
+                     |
+                     v
+             Rollout Verification
 ```
 
-## 3. Technology Stack
+### Tools and Components
 
-| Component | Technology |
+| Component | Purpose |
 |---|---|
-| Frontend | HTML, JavaScript, Nginx |
-| Backend | Go |
-| Database | PostgreSQL |
-| Containerization | Docker |
-| Container Registry | Docker Hub |
-| Container Orchestration | Kubernetes |
-| Local Kubernetes Environment | Minikube |
-| Application Packaging | Helm |
-| Metrics Collection | Prometheus |
-| Metrics Visualization | Grafana |
-| Persistent Storage | PersistentVolumeClaim |
+| Jenkins | CI/CD pipeline orchestration |
+| GitHub | Source code and Jenkinsfile repository |
+| Docker Desktop | Docker image build engine |
+| Docker Hub | Container image registry |
+| Helm | Kubernetes application deployment |
+| kubectl | Kubernetes cluster interaction |
+| Minikube | Local Kubernetes environment |
 
-## 4. Repository Structure
+### Jenkinsfile Location
+
+The pipeline definition is maintained at:
 
 ```text
-three-tier-prometheus-grafana-helm-deployment/
-│
-├── .gitignore
-├── application/
-│   ├── backend/
-│   │   ├── go.mod
-│   │   ├── go.sum
-│   │   └── main.go
-│   │
-│   ├── database/
-│   │   └── sql.init
-│   │
-│   └── frontend/
-│       ├── app.js
-│       ├── index.html
-│       └── nginx.conf
-│
-├── deployment/
-│   ├── docker/
-│   │   ├── backend/
-│   │   │   └── Dockerfile
-│   │   └── frontend/
-│   │       └── Dockerfile
-│   │
-│   └── kubernetes-deployment/
-│       ├── backend-deployment.yaml
-│       ├── backend-hpa.yaml
-│       ├── backend-service.yaml
-│       ├── database-configmap.yaml
-│       ├── database-deployment.yaml
-│       ├── database-init-configmap.yaml
-│       ├── database-pv.yaml
-│       ├── database-pvc-dynamic.yaml
-│       ├── database-pvc.yaml
-│       ├── database-secret.yaml
-│       ├── database-service.yaml
-│       ├── frontend-deployment.yaml
-│       └── frontend-service.yaml
-│
-└── helm-learning/
-    ├── grafana-values.yaml
-    ├── prometheus-values.yaml
-    │
-    └── mychart/
-        ├── Chart.yaml
-        ├── values.yaml
-        ├── rendered.yaml
-        │
-        └── templates/
-            ├── backend-deployment.yaml
-            ├── backend-service.yaml
-            ├── database-configmap.yaml
-            ├── database-deployment.yaml
-            ├── database-init-configmap.yaml
-            ├── database-pvc.yaml
-            ├── database-secret.yaml
-            ├── database-service.yaml
-            ├── frontend-deployment.yaml
-            └── frontend-service.yaml
+deployment/
+└── jenkins/
+    └── Jenkinsfile
 ```
 
-## 5. Helm Chart
+### Pipeline Stages
 
-A custom Helm chart is maintained under `helm-learning/mychart`.
+**1. Checkout**
 
-### Chart metadata
+Retrieves the application source code and Jenkinsfile from GitHub.
 
-- Chart name: `three-tier-app-helm-chart`
-- Chart version: `1.0.1`
-- Application version: `2.0`
-- Chart type: `application`
+**2. Build**
 
-### Chart components
+Builds the frontend and backend Docker images using their respective Dockerfiles and build contexts.
 
-The custom chart contains templates for:
-
-**Frontend**
-- Frontend Deployment
-- Frontend Service
-
-**Backend**
-- Backend Deployment
-- Backend Service
-
-**Database**
-- PostgreSQL Deployment
-- Database Service
-- Database ConfigMap
-- Database initialization ConfigMap
-- Database Secret
-- PersistentVolumeClaim
-
-### Values configuration
-
-The `values.yaml` file centralizes configurable parameters, including:
-
-- Replica counts
-- Container image repositories and tags
-- Image pull policies
-- Container ports
-- Service types and ports
-- Resource requests
-- Liveness probes
-- Database configuration
-- Database credentials
-- Persistent storage configuration
-
-This allows deployment configurations to be changed without modifying the underlying templates.
-
-## 6. Application Configuration
-
-### Frontend
-
-- Uses Nginx to serve the frontend application.
-- Configured with two replicas.
-- Exposed through a LoadBalancer Service.
-- Uses Docker Hub image `nikhilborgave/3_tier_application_project_frontend:v3`.
-
-### Backend
-
-- Developed using Go.
-- Configured with two replicas.
-- Exposed internally through a ClusterIP Service.
-- Uses Docker Hub image `nikhilborgave/3_tier_application_project_backend:v2`.
-- Configured with CPU and memory requests.
-- Includes an HTTP liveness probe using the `/health` endpoint.
-
-### Database
-
-- Uses PostgreSQL 14 Alpine.
-- Configured with one replica.
-- Uses ConfigMaps for database configuration and initialization scripts.
-- Uses Kubernetes Secrets for database credentials.
-- Uses PersistentVolumeClaim for persistent storage.
-
-## 7. Prometheus Configuration
-
-Prometheus is configured to collect application metrics through scrape configurations.
-
-The configuration defines two scrape targets:
-
-| Target | Metrics endpoint | Port |
-|---|---|---|
-| Backend | `/metrics` | 3000 |
-| Frontend exporter | `/metrics` | 9113 |
-
-The configured scrape interval is 15 seconds.
-
-Backend target:
+Images:
 
 ```text
-backend.default.svc.cluster.local:3000
+nikhilborgave/3_tier_application_project_backend:v2
+
+nikhilborgave/3_tier_application_project_frontend:v3
 ```
 
-Frontend exporter target:
+**3. Docker Image Verification**
 
-```text
-frontend-exporter.default.svc.cluster.local:9113
+Uses `docker image inspect` to verify that both images were successfully created.
+
+**4. Docker Image Push**
+
+Authenticates with Docker Hub using Jenkins Credentials and pushes the application images to their respective repositories.
+
+**5. Helm Lint**
+
+Validates the Helm chart before deployment.
+
+```powershell
+helm lint helm-learning/mychart
 ```
 
-Prometheus collects metrics from these endpoints for monitoring and querying.
+**6. Helm Deploy**
 
-## 8. Grafana Configuration
+Uses `helm upgrade --install` to deploy or upgrade the application on Minikube.
 
-Grafana is configured to use Prometheus as its default data source.
-
-### Data source
-
-```text
-Name: Prometheus
-Type: Prometheus
-Access: Proxy
-URL: http://prometheus-server.monitoring.svc.cluster.local
+```powershell
+helm upgrade --install release-1.0.1 helm-learning/mychart --set backend.image.tag=v2 --set frontend.image.tag=v3
 ```
 
-### Persistence
+**7. Rollout Verification**
 
-Grafana uses a PersistentVolumeClaim with:
+Uses kubectl to verify the rollout status of the frontend, backend, and database deployments.
 
-- Storage class: `standard`
-- Access mode: `ReadWriteOnce`
-- Storage size: `1Gi`
-
-### Credentials
-
-Grafana administrator credentials are provided through an existing Kubernetes Secret named `grafana-admin`.
-
-The username and password are referenced through the `admin-user` and `admin-password` keys.
-
-## 9. Deployment and Validation
-
-### Helm chart validation
-
-Validate the custom chart:
-
-```bash
-helm lint ./helm-learning/mychart
+```powershell
+kubectl rollout status deployment/frontend --timeout=180s
+kubectl rollout status deployment/backend --timeout=180s
+kubectl rollout status deployment/database --timeout=180s
 ```
 
-Render Kubernetes manifests from the chart:
+### Jenkins Job Configuration
 
-```bash
-helm template three-tier-app ./helm-learning/mychart
-```
+The Jenkins job is configured as a Pipeline using Pipeline script from SCM.
 
-Deploy or upgrade the application:
+| Configuration | Value |
+|---|---|
+| Job name | `three-tier-app-cicd` |
+| Pipeline type | Pipeline script from SCM |
+| SCM | Git |
+| Repository | `https://github.com/nikhilvborgave/Learn_kubernetes.git` |
+| Branch | `*/main` |
+| Script Path | `three-tier-jenkins-pipeline/deployment/jenkins/Jenkinsfile` |
 
-```bash
-helm upgrade --install three-tier-app ./helm-learning/mychart
-```
+### Jenkins Credentials
 
-### Check Helm releases
+Docker Hub authentication is configured through Jenkins Credentials.
 
-```bash
-helm list -A
-```
+| Setting | Value |
+|---|---|
+| Credential type | Username with password |
+| Credential ID | `dockerhub-credentials` |
+| Username | Docker Hub username |
+| Password | Docker Hub access token |
 
-### Check Kubernetes workloads
+The pipeline uses the Jenkins Credentials Binding mechanism to access these values during Docker login and image push operations.
 
-```bash
-kubectl get deployments,pods,services -A
-```
+Credentials are not hardcoded in the Jenkinsfile.
 
-### Check persistent storage
+### Execution Environment
 
-```bash
-kubectl get pv,pvc -A
-```
+Jenkins runs locally on Windows using the Jenkins WAR file and Java 21.
 
-### Check monitoring workloads
+The pipeline uses:
 
-```bash
-kubectl get pods -n monitoring
-```
+- Windows batch commands through Jenkins `bat` steps.
+- Docker Desktop for building and pushing images.
+- The Windows user's Kubernetes configuration for Minikube access.
+- Helm and kubectl installed and accessible through the Windows environment.
 
-### Inspect application logs
+Jenkins runs under the logged-in Windows user so it can access the same Docker Desktop environment and Kubernetes configuration used during manual testing.
 
-```bash
-kubectl logs <pod-name>
-```
+The application files are maintained in a nested project directory inside the GitHub repository. The pipeline uses Jenkins' `dir()` step to execute Docker build and Helm commands from the project root, ensuring that relative paths resolve correctly.
 
-## 10. Key Learning Outcomes
+### Implementation Status
 
-Through this project, I explored and implemented:
+The Jenkins CI/CD pipeline is implemented with the following stages:
 
-- Creating and maintaining custom Helm charts.
-- Converting Kubernetes manifests into reusable Helm templates.
-- Managing deployment configurations through `values.yaml`.
-- Validating Helm charts using `helm lint`.
-- Rendering Kubernetes manifests using `helm template`.
-- Deploying and upgrading applications using Helm.
-- Configuring application health checks and resource requests.
-- Managing PostgreSQL configuration, credentials, and persistent storage.
-- Configuring Prometheus scrape targets for application metrics.
-- Configuring Grafana with Prometheus as a data source.
-- Understanding the integration of application deployment and monitoring.
+| Stage | Status |
+|---|---|
+| GitHub checkout | Complete |
+| Docker image build | Complete |
+| Docker image verification | Complete |
+| Docker Hub authentication and push | Complete |
+| Helm chart lint | Complete |
+| Helm deployment to Minikube | Complete |
+| Kubernetes rollout verification | Complete |
 
-## 11. Future Improvements
+### Future Enhancements
 
-Potential extensions to this project include:
-
-- Deploying the application on Amazon EKS.
-- Integrating Jenkins or GitHub Actions for Helm-based CI/CD.
-- Adding alerting rules for application and infrastructure metrics.
-- Implementing centralized logging.
+- Configure automatic pipeline execution on GitHub pushes.
+- Improve Docker image versioning and tagging.
+- Add automated application health checks.
+- Extend the pipeline to deploy on Amazon EKS.
+- Integrate infrastructure provisioning using Terraform.
