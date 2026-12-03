@@ -10,8 +10,8 @@ pipeline {
 
         stage('Build') {
             steps {
-                bat 'docker build -t nikhilborgave/3_tier_application_project_backend:v2 -f deployment/docker/backend/Dockerfile application/backend'
-                bat 'docker build -t nikhilborgave/3_tier_application_project_frontend:v3 -f deployment/docker/frontend/Dockerfile application/frontend'
+                bat 'docker build -t nikhilborgave/3_tier_application_project_backend:v2 -f deployment/docker/backend/Dockerfile three-tier-jenkins-pipeline/application/backend'
+                bat 'docker build -t nikhilborgave/3_tier_application_project_frontend:v3 -f deployment/docker/frontend/Dockerfile three-tier-jenkins-pipeline/application/frontend'
             }
         }
         stage('Docker image verification') {
