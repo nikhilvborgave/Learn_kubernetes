@@ -10,8 +10,10 @@ pipeline {
 
         stage('Build') {
             steps {
-                bat 'docker build -t nikhilborgave/3_tier_application_project_backend:v2 -f three-tier-jenkins-pipeline/deployment/docker/backend/Dockerfile three-tier-jenkins-pipeline/application/backend'
-                bat 'docker build -t nikhilborgave/3_tier_application_project_frontend:v3 -f three-tier-jenkins-pipeline/deployment/docker/frontend/Dockerfile three-tier-jenkins-pipeline/application/frontend'
+                dir('three-tier-jenkins-pipeline') {
+                    bat 'docker build -t nikhilborgave/3_tier_application_project_backend:v2 -f deployment/docker/backend/Dockerfile application/backend'
+                    bat 'docker build -t nikhilborgave/3_tier_application_project_frontend:v3 -f deployment/docker/frontend/Dockerfile application/frontend'
+                }
             }
         }
         stage('Docker image verification') {
@@ -36,13 +38,17 @@ pipeline {
         }
         stage('Helm Lint') {
             steps {
-                bat 'helm lint helm-learning/mychart'
-                //we'll update the image tags in values.yaml file directly with command -set while deploying
+                dir('three-tier-jenkins-pipeline') {
+                    bat 'helm lint helm-learning/mychart'
+                    //we'll update the image tags in values.yaml file directly with command -set while deploying
+                }
             }
         }
         stage('Helm Deploy') {
             steps {
-                bat 'helm upgrade --install <release-name> helm-learning/mychart --set backend.image.tag=v2 --set frontend.image.tag=v3'
+                dir('three-tier-jenkins-pipeline') {
+                    bat 'helm upgrade --install <release-name> helm-learning/mychart --set backend.image.tag=v2 --set frontend.image.tag=v3'
+                }
             }
         }
         stage('Rollout verification') {
