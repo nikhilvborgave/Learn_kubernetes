@@ -47,7 +47,7 @@ pipeline {
         stage('Helm Deploy') {
             steps {
                 dir('three-tier-jenkins-pipeline') {
-                    bat 'helm upgrade --install release_1.0.1 helm-learning/mychart --set backend.image.tag=v2 --set frontend.image.tag=v3'
+                    bat 'helm upgrade --install release-1.0.1 helm-learning/mychart --set backend.image.tag=v2 --set frontend.image.tag=v3'
                 }
             }
         }
